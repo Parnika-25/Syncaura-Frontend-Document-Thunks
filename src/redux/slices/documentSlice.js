@@ -1,8 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
+
 import {
   fetchDocuments,
   createDocument,
   deleteDocument,
+  updateDocument,
 } from "../features/documentThunks";
 
 const initialState = {
@@ -37,7 +39,15 @@ const documentSlice = createSlice({
       .addCase(createDocument.fulfilled, (state, action) => {
         state.documents.unshift(action.payload);
       })
+.addCase(updateDocument.fulfilled, (state, action) => {
+  const index = state.documents.findIndex(
+    (doc) => doc.id === action.payload.id
+  );
 
+  if (index !== -1) {
+    state.documents[index] = action.payload;
+  }
+})
       // Delete
       .addCase(deleteDocument.fulfilled, (state, action) => {
         state.documents = state.documents.filter(

@@ -1,6 +1,7 @@
 import { Download, FileText, ListFilter, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { reportsList } from "../constant/constant";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchDocuments } from "../redux/features/documentThunks"; 
 import TableRow from "../components/Document/TableRow";
 import DocumentModal from "../components/Document/DocumentModel";
 import VersionHistoryDrawer from "../components/Document/DetailAboutDcument/VersionHistoryDrawer";
@@ -12,15 +13,23 @@ export default function Documents() {
   const [selectedTab, setSelectedTab] = useState("All Files");
   const [showModal, setShowModal] = useState(false);
   const [currId, setCurrId] = useState(null);
-
+const [editDoc, setEditDoc] = useState(null); 
   const [showFilter, setShowFilter] = useState(false);
 
   const [search, setSearch] = useState("");
   const [debouncedValue, setDebouncedValue] = useState("");
   const [appliedFilters, setAppliedFilters] = useState(null);
-  const [selectedReportList, setSelectedReportList] = useState(
-    reportsList.slice(0, 8),
-  );
+
+  // REDUX: Fetching from our slice
+  const dispatch = useDispatch();
+  const { documents } = useSelector((state) => state.documents);
+
+  const [selectedReportList, setSelectedReportList] = useState([]);
+
+  // Fetch documents on load
+  useEffect(() => {
+    dispatch(fetchDocuments());
+  }, [dispatch]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -29,20 +38,22 @@ export default function Documents() {
 
     return () => clearTimeout(timer);
   }, [search]);
+
   const parseVersion = (version) => {
     if (!version) return 0;
     return Number(version.replace("v", ""));
   };
 
   const filteredReports = useMemo(() => {
-    let result = [...reportsList];
+    // Look at REDUX data instead of fake reportsList
+    let result = Array.isArray(documents) ? [...documents] : [];
 
     if (debouncedValue) {
       result = result.filter(
         (item) =>
-          item.name.toLowerCase().includes(debouncedValue) ||
-          item.type.toLowerCase().includes(debouncedValue) ||
-          item.status.toLowerCase().includes(debouncedValue),
+          item.name?.toLowerCase().includes(debouncedValue) ||
+          item.type?.toLowerCase().includes(debouncedValue) ||
+          item.status?.toLowerCase().includes(debouncedValue),
       );
     }
 
@@ -78,7 +89,7 @@ export default function Documents() {
     }
 
     return result;
-  }, [debouncedValue, appliedFilters]);
+  }, [debouncedValue, appliedFilters, documents]);
 
   useEffect(() => {
     setSelectedReportList(filteredReports.slice(0, 8));
@@ -87,7 +98,23 @@ export default function Documents() {
   const handleApplyFilters = (newFilters) => {
     setAppliedFilters(newFilters);
   };
+const handleExportAll = () => {
+  if (!documents || documents.length === 0) {
+    alert("No documents to export");
+    return;
+  }
 
+  const dataStr = JSON.stringify(documents, null, 2);
+
+  const blob = new Blob([dataStr], {
+    type: "application/json",
+  });
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "documents.json";
+  link.click();
+};
   return (
     <div className="relative w-full transition-colors duration-500  border-t dark:border-[#000000] h-full bg-[#FFFFFF] dark:bg-black pt-6 pb-24 overflow-y-auto  ">
       <div className="flex items-center justify-between w-full px-2 sm:px-7 ">
@@ -96,15 +123,18 @@ export default function Documents() {
             Documents and Report
           </h1>
         </div>
-        <div className="flex items-center justify-end  ">
-          <div className="flex items-center justify-center rounded-4xl border gap-2 border-[#2461E6] dark:border-[#73FBFD] px-3 sm:px-5 py-1 sm:py-2 ">
-            <Download className="text-[#2457C5] dark:text-[#73FBFD] size-4 sm:size-5" />
-            <p className="text-xs sm:text-base font-bold text-[#2457C5] dark:text-[#73FBFD] ">
-              Export All
-            </p>
-          </div>
-        </div>
-      </div>
+        <div className="flex items-center justify-end">
+  <div
+    onClick={handleExportAll}   // 👈 ADD THIS LINE ONLY
+    className="flex items-center justify-center rounded-4xl border gap-2 border-[#2461E6] dark:border-[#73FBFD] px-3 sm:px-5 py-1 sm:py-2 cursor-pointer"
+  >
+    <Download className="text-[#2457C5] dark:text-[#73FBFD] size-4 sm:size-5" />
+    <p className="text-xs sm:text-base font-bold text-[#2457C5] dark:text-[#73FBFD]">
+      Export All
+    </p>
+  </div>
+</div>
+</div> 
       <div className="flex items-center justify-center xl:justify-between  flex-wrap w-full mt-4 gap-y-3 ">
         <div className="flex items-center justify-center md:justify-start flex-wrap md:flex-nowrap gap-5 px-2 sm:px-7  ">
           {tab.map((item) => (
@@ -226,6 +256,10 @@ export default function Documents() {
                         ? "text-[#9333EA]"
                         : "text-[#2563EB]"
                   }
+                  onEdit={(doc) => {
+  setEditDoc(doc);
+  setShowModal(true);
+}}
                 />
               </div>
             ))}
@@ -258,9 +292,13 @@ export default function Documents() {
       </button>
       {showModal && (
         <DocumentModal
-          addReport={setSelectedReportList}
-          onClose={() => setShowModal(false)}
-        />
+  addReport={setSelectedReportList}
+  onClose={() => {
+    setShowModal(false);
+    setEditDoc(null);
+  }}
+  editDoc={editDoc}
+/>
       )}
       {currId && (
         <VersionHistoryDrawer

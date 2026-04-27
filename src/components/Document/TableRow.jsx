@@ -1,6 +1,6 @@
 import { FileText } from "lucide-react";
 
-const TableRow = ({ name, type, version, date, status, docColor }) => {
+const TableRow = ({ name, type, version, date, status, docColor, onEdit }) => {
   function formatDateYYYYMMDD(isoDate) {
     return new Date(isoDate).toISOString().split("T")[0];
   }
@@ -10,7 +10,7 @@ const TableRow = ({ name, type, version, date, status, docColor }) => {
     Draft: "bg-[#FEF9C3] text-[#954D4E]",
     Revised: "bg-[#DBEAFE] text-[#3053B4]",
   };
-
+   const doc = { name, type, version, date, status };
   return (
     <>
       <div className="hidden md:flex items-center justify-center w-full px-10">
@@ -42,10 +42,16 @@ const TableRow = ({ name, type, version, date, status, docColor }) => {
         </div>
 
         <div className="flex-1/13 w-full flex justify-end">
-          <button className="text-[#2461E6] hover:underline font-medium">
-            Edit
-          </button>
-        </div>
+  <button
+    onClick={(e) => {
+  e.stopPropagation();   
+  onEdit && onEdit(doc);
+}}
+    className="text-[#2461E6] hover:underline font-medium"
+  >
+    Edit
+  </button>
+</div>
       </div>
 
       <div className="md:hidden w-full px-4">
@@ -87,10 +93,16 @@ const TableRow = ({ name, type, version, date, status, docColor }) => {
           </div>
 
           <div className="flex justify-end pt-2">
-            <button className="text-sm font-medium text-[#2461E6] hover:underline">
-              Edit
-            </button>
-          </div>
+  <button
+    onClick={(e) => {
+  e.stopPropagation();   
+  onEdit && onEdit(doc);
+}}
+    className="text-sm font-medium text-[#2461E6] hover:underline"
+  >
+    Edit
+  </button>
+</div>
         </div>
       </div>
     </>

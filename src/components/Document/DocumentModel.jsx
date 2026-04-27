@@ -3,9 +3,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import MotionSelect from "../projects/Model/MotionSelect";
-
-export default function DocumentModal({ onClose, addReport }) {
+import { useDispatch } from "react-redux";
+import { createDocument, updateDocument } from "../../redux/features/documentThunks";
+import { useEffect } from "react";
+export default function DocumentModal({ onClose, addReport, editDoc }) {
   const { register, handleSubmit,control, setValue, watch, formState: { errors }, } = useForm();
+  useEffect(() => {
+  if (editDoc) {
+    setValue("category", editDoc.name);
+    setValue("type", editDoc.type);
+    setValue("description", editDoc.description);
+  }
+}, [editDoc]);
   const [isDragging, setIsDragging] = useState(false);
   const noticeCategories = [
   "ALL",
@@ -20,15 +29,27 @@ export default function DocumentModal({ onClose, addReport }) {
 
   const files = watch("attachments");
   const fileRef = useRef(null);
+  const dispatch = useDispatch();
 
-  const onSubmit = (data) => {
-    const id= `#${Date.now().toString().slice(0, 4)}`;
-    const category=data.category;
-    const title=data.description
-    const type=data.type;
-    addReport((prev)=>[{id, category, type, title }, ...prev])
-    onClose()
+ const onSubmit = (data) => {
+  const newDocData = {
+    id: editDoc ? editDoc.id : Date.now(), // 👈 IMPORTANT
+    name: data.category,
+    type: data.type,
+    description: data.description,
+    version: editDoc?.version || "v1.0",
+    lastModified: new Date().toISOString().split("T")[0],
+    status: "Draft",
   };
+
+  if (editDoc) {
+    dispatch(updateDocument(newDocData)); // EDIT
+  } else {
+    dispatch(createDocument(newDocData)); // ADD
+  }
+
+  onClose();
+};
   const onError = (formErrors) => {
   console.log("Form Errors:", formErrors);
 };
