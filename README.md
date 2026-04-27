@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Syncaura Frontend 🚀
 
 Syncaura Frontend is a modern, scalable **React-based frontend application** built using **Vite** and **Tailwind CSS**.
@@ -237,3 +238,6 @@ License information can be added if required.
 Developed and maintained by the **Syncaura Frontend Team**.
 
 ⭐ If you find this project useful, consider starring the repository!
+=======
+# Syncaura-Frontend-Document-Thunks
+>>>>>>> e1ce36cdb11cda25f625031b41a790896bd04ca5
